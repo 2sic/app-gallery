@@ -1,6 +1,8 @@
 using AppCode.Data;
 using System.Linq;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using ToSic.Sxc.Adam;
 using ToSic.Razor.Blade;
 using ToSic.Sxc.Images;
@@ -22,10 +24,10 @@ namespace AppCode.Razor
       switch (album.Presentation.SortMode)
       {
         case "File asc":
-          images = images.OrderBy(c => c.FullName);
+          images = images.OrderBy(c => FileNameSortKey(c.FullName));
           break;
         case "File desc":
-          images = images.OrderByDescending(c => c.FullName);
+          images = images.OrderByDescending(c => FileNameSortKey(c.FullName));
           break;
         case "Title asc":
           images = images.OrderBy(c => !c.HasMetadata)
@@ -43,6 +45,19 @@ namespace AppCode.Razor
           break;
       }
       return images;
+    }
+
+    private static string FileNameSortKey(string name)
+    {
+      if (string.IsNullOrEmpty(name)) return name;
+
+      // A fixed-width length prefix sorts each run by digit count, then by
+      // its digits, even when the number is too large to parse as an integer.
+      return Regex.Replace(name, "[0-9]+", match =>
+      {
+        var digits = match.Value.TrimStart('0');
+        return digits.Length.ToString("D10", CultureInfo.InvariantCulture) + digits;
+      });
     }
 
     /// <summary>
